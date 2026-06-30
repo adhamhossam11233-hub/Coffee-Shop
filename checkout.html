@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout – Coffee Shop</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="container inner">
+      <a href="index.html" class="logo"><i class="fa-solid fa-mug-hot"></i> Coffee</a>
+      <button class="topbar-menu-btn" type="button" aria-label="Open menu" aria-expanded="false">
+        <i class="fas fa-bars"></i>
+      </button>
+      <nav class="nav" id="topbarNav">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="cart.html"><i class="fas fa-shopping-cart"></i> Cart</a>
+        <a class="nav-link" href="my_orders.html">My Orders</a>
+        <a class="nav-link active" href="checkout.html">Checkout</a>
+        <a class="nav-link nav-logout" href="#" id="logoutLink">Logout</a>
+      </nav>
+    </div>
+  </header>
+  <script>
+  (function(){
+    var btn=document.querySelector('.topbar-menu-btn');
+    var nav=document.getElementById('topbarNav');
+    if(btn&&nav){btn.addEventListener('click',function(){var o=nav.classList.toggle('open');btn.setAttribute('aria-expanded',String(o));});}
+  })();
+  </script>
+
+  <main class="auth-wrap">
+    <section class="panel checkout-panel">
+      <div class="checkout-header">
+        <div>
+          <h2>Checkout</h2>
+          <p class="sub">Choose your payment method and complete the order details.</p>
+        </div>
+        <div class="checkout-total-card">
+          <span id="totalLabel">Total</span>
+          <strong id="totalDisplay">$0.00</strong>
+        </div>
+      </div>
+
+      <div id="flashMsg" style="display:none" class="flash"></div>
+
+      <div class="checkout-layout">
+        <form class="checkout-form" id="checkoutForm" novalidate>
+
+          <div class="checkout-grid">
+            <div>
+              <label for="customer_name">Full Name</label>
+              <input id="customer_name" type="text" required maxlength="120" autocomplete="name">
+            </div>
+            <div>
+              <label for="customer_phone">Phone Number</label>
+              <input id="customer_phone" type="tel" required minlength="11" maxlength="15"
+                     placeholder="e.g. 01012345678">
+            </div>
+          </div>
+
+          <div>
+            <label>Payment Method</label>
+            <div class="payment-options">
+              <label class="payment-option">
+                <input type="radio" name="payment_method" value="delivery">
+                <span>Cash On Delivery</span>
+              </label>
+              <label class="payment-option">
+                <input type="radio" name="payment_method" value="wallet">
+                <span>Wallet Transfer</span>
+              </label>
+              <label class="payment-option">
+                <input type="radio" name="payment_method" value="visa">
+                <span>Visa</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="payment-placeholder active" data-payment-placeholder>
+            Select a payment method to show the payment fields.
+          </div>
+
+          
+          <div class="payment-section" data-payment-panel="delivery">
+            <h3>Delivery Details</h3>
+            <div class="field-surface">
+              <label for="delivery_address">Address</label>
+              <textarea class="checkout-textarea" id="delivery_address" rows="4"
+                        placeholder="Street, building, floor, and nearest landmark"
+                        maxlength="500" data-payment-input="delivery"></textarea>
+            </div>
+            <div class="field-surface">
+              <label for="delivery_notes">Order Notes</label>
+              <textarea class="checkout-textarea checkout-textarea-soft" id="delivery_notes"
+                        rows="3" placeholder="Add delivery notes if needed"
+                        maxlength="500" data-payment-input="delivery"></textarea>
+            </div>
+          </div>
+
+          
+          <div class="payment-section" data-payment-panel="wallet">
+            <h3>Wallet Transfer</h3>
+            <div class="checkout-note">
+              Transfer to this wallet number first: <strong>01020125398</strong>
+            </div>
+            <div class="field-surface">
+              <label>Upload Transfer Receipt</label>
+              <input type="file" id="wallet_receipt" accept=".jpg,.jpeg,.png,.webp"
+                     data-payment-input="wallet">
+            </div>
+            <div class="field-surface">
+              <label for="wallet_notes">Transfer Notes</label>
+              <textarea class="checkout-textarea checkout-textarea-soft" id="wallet_notes"
+                        rows="3" placeholder="Write a note about the transfer if needed"
+                        maxlength="500" data-payment-input="wallet"></textarea>
+            </div>
+          </div>
+
+          
+          <div class="payment-section" data-payment-panel="visa">
+            <h3>Visa Card Details</h3>
+            <div>
+              <label for="card_name">Card Holder Name</label>
+              <input id="card_name" type="text" maxlength="120" autocomplete="cc-name"
+                     data-payment-input="visa">
+            </div>
+            <div class="checkout-grid">
+              <div>
+                <label for="card_number">Card Number</label>
+                <input id="card_number" type="text" inputmode="numeric" maxlength="19"
+                       placeholder="1234 5678 9012 3456" data-payment-input="visa"
+                       autocomplete="cc-number">
+              </div>
+              <div>
+                <label for="card_expiry">Expiry Date</label>
+                <input id="card_expiry" type="text" placeholder="MM/YY" maxlength="5"
+                       data-payment-input="visa" autocomplete="cc-exp">
+              </div>
+            </div>
+            <div>
+              <label for="card_cvv">CVV</label>
+              <input id="card_cvv" type="password" inputmode="numeric" maxlength="4"
+                     data-payment-input="visa" autocomplete="cc-csc">
+            </div>
+            <div class="field-surface">
+              <label for="visa_notes">Order Notes</label>
+              <textarea class="checkout-textarea checkout-textarea-soft" id="visa_notes"
+                        rows="3" placeholder="Any notes for this order"
+                        maxlength="500" data-payment-input="visa"></textarea>
+            </div>
+          </div>
+
+          <div class="actions">
+            <a class="btn btn-light" href="cart.html">Back To Cart</a>
+            <button class="btn btn-primary" type="submit">Submit Order</button>
+          </div>
+        </form>
+
+        
+        <aside class="checkout-summary" id="orderSummary">
+          <h3>Order Summary</h3>
+          
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    Auth.requireAuth('login.html');
+
+    document.getElementById('logoutLink').addEventListener('click', function (e) {
+      e.preventDefault(); Auth.logout(); window.location.href = 'index.html';
+    });
+
+    var flashMsg = document.getElementById('flashMsg');
+    function showFlash(type, msg) {
+      flashMsg.className = 'flash ' + type;
+      flashMsg.textContent = msg;
+      flashMsg.style.display = '';
+      clearTimeout(flashMsg._t);
+      flashMsg._t = setTimeout(function () { flashMsg.style.display = 'none'; }, 5000);
+    }
+
+    function getCoupon() {
+      try { return JSON.parse(localStorage.getItem('cs_coupon') || 'null'); } catch(e) { return null; }
+    }
+
+    var currentUser = Auth.getUser();
+    if (currentUser) {
+      document.getElementById('customer_name').value = currentUser.name || '';
+    }
+
+    var cart = Auth.getCart();
+    var coupon = getCoupon();
+    var subtotal = cart.reduce(function (s, i) { return s + i.qty * i.price; }, 0);
+    var discountAmount = coupon ? subtotal * (coupon.discount_pct / 100) : 0;
+    var afterDiscount  = subtotal - discountAmount;
+    var tax   = afterDiscount * 0.14;
+    var total = afterDiscount + tax;
+
+    document.getElementById('totalLabel').textContent = 'Total' + (coupon ? ' (after ' + coupon.discount_pct + '% discount)' : '');
+    document.getElementById('totalDisplay').textContent = '$' + total.toFixed(2);
+
+    var summary = document.getElementById('orderSummary');
+    var summaryRows = cart.map(function (item) {
+      return `<div class="summary-item"><span>${Auth.escHtml(item.name)} x${item.qty}</span><strong>$${(item.price * item.qty).toFixed(2)}</strong></div>`;
+    }).join('');
+    summaryRows += `<div class="summary-item"><span>Subtotal</span><strong>$${subtotal.toFixed(2)}</strong></div>`;
+    if (coupon && discountAmount > 0) {
+      summaryRows += `<div class="summary-item text-success"><span>Discount (${coupon.discount_pct}% — ${Auth.escHtml(coupon.code)})</span><strong>−$${discountAmount.toFixed(2)}</strong></div>`;
+    }
+    summaryRows += `<div class="summary-item"><span>Tax (14%)</span><strong>$${tax.toFixed(2)}</strong></div>`;
+    summaryRows += `<div class="summary-item total"><span>Total</span><strong>$${total.toFixed(2)}</strong></div>`;
+    summary.innerHTML = '<h3>Order Summary</h3>' + summaryRows;
+
+    if (cart.length === 0) {
+      showFlash('error', 'Your cart is empty. Add items first.');
+      document.querySelector('.checkout-form').style.opacity = '0.4';
+      document.querySelector('.checkout-form button[type="submit"]').disabled = true;
+    }
+
+    var options     = document.querySelectorAll('input[name="payment_method"]');
+    var panels      = document.querySelectorAll('[data-payment-panel]');
+    var payInputs   = document.querySelectorAll('[data-payment-input]');
+    var placeholder = document.querySelector('[data-payment-placeholder]');
+
+    function syncPanels() {
+      var selected = document.querySelector('input[name="payment_method"]:checked');
+      var value = selected ? selected.value : '';
+      panels.forEach(function (p) { p.classList.toggle('active', p.dataset.paymentPanel === value); });
+      if (placeholder) placeholder.classList.toggle('active', value === '');
+      payInputs.forEach(function (input) {
+        var matches = input.dataset.paymentInput === value;
+        input.disabled = !matches;
+      });
+    }
+    options.forEach(function (o) { o.addEventListener('change', syncPanels); });
+    syncPanels();
+
+    var phoneInput = document.getElementById('customer_phone');
+    phoneInput.addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); });
+
+    var cardNum = document.getElementById('card_number');
+    cardNum.addEventListener('input', function () {
+      var d = this.value.replace(/\D/g, '').slice(0, 16);
+      this.value = d.replace(/(.{4})/g, '$1 ').trim();
+    });
+
+    var cardExpiry = document.getElementById('card_expiry');
+    cardExpiry.addEventListener('input', function () {
+      var d = this.value.replace(/\D/g, '').slice(0, 4);
+      this.value = d.length >= 3 ? d.slice(0,2) + '/' + d.slice(2) : d;
+    });
+
+    document.getElementById('checkoutForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      var name    = document.getElementById('customer_name').value.trim();
+      var phone   = document.getElementById('customer_phone').value.trim();
+      var method  = (document.querySelector('input[name="payment_method"]:checked') || {}).value || '';
+
+      if (!name)   { showFlash('error', 'Please enter your full name.'); return; }
+      if (!phone || phone.length < 11 || phone.length > 15) { showFlash('error', 'Please enter a valid phone number (11–15 digits).'); return; }
+      if (!method) { showFlash('error', 'Please select a payment method.'); return; }
+
+      if (method === 'delivery') {
+        var addr = document.getElementById('delivery_address').value.trim();
+        if (!addr) { showFlash('error', 'Please enter your delivery address.'); return; }
+      }
+      if (method === 'visa') {
+        var cname  = document.getElementById('card_name').value.trim();
+        var cnum   = document.getElementById('card_number').value.replace(/\s/g,'');
+        var cexp   = document.getElementById('card_expiry').value.trim();
+        var ccvv   = document.getElementById('card_cvv').value.trim();
+        if (!cname)                   { showFlash('error', 'Please enter the card holder name.'); return; }
+        if (!/^\d{12,19}$/.test(cnum)){ showFlash('error', 'Please enter a valid card number (12–19 digits).'); return; }
+        if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(cexp)) { showFlash('error', 'Please enter a valid expiry date (MM/YY).'); return; }
+        if (!/^\d{3,4}$/.test(ccvv))  { showFlash('error', 'Please enter a valid CVV (3–4 digits).'); return; }
+      }
+
+      var orders = JSON.parse(localStorage.getItem('cs_orders') || '[]');
+      var newOrder = {
+        id: 1000 + orders.length + 1,
+        customer_name: name,
+        customer_phone: phone,
+        payment_method: method,
+        coupon_code: coupon ? coupon.code : '',
+        discount_amount: discountAmount,
+        total_amount: total,
+        items: cart.map(function (i) { return { name: i.name, qty: i.qty, price: i.price }; }),
+        items_summary: cart.map(function (i) { return i.name + ' x' + i.qty; }).join(', '),
+        status: 'pending',
+        created_at: new Date().toLocaleString()
+      };
+      orders.push(newOrder);
+      localStorage.setItem('cs_orders', JSON.stringify(orders));
+
+      Auth.setCart([]);
+      localStorage.removeItem('cs_coupon');
+
+      var notifs = JSON.parse(localStorage.getItem('cs_notifications') || '[]');
+      notifs.unshift({
+        id: Date.now(),
+        title: 'Order #' + newOrder.id + ' placed!',
+        body: 'Your order has been received and is now pending. Total: $' + total.toFixed(2),
+        is_read: false,
+        created_at: new Date().toLocaleString()
+      });
+      localStorage.setItem('cs_notifications', JSON.stringify(notifs));
+
+      Auth.setFlash('success', 'Order placed successfully! 🎉 We\'ll start preparing it shortly.');
+      window.location.href = 'my_orders.html';
+    });
+  </script>
+</body>
+</html>

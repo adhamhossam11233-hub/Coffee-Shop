@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Orders – Coffee Shop</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="container inner">
+      <a href="index.html" class="logo"><i class="fa-solid fa-mug-hot"></i> Coffee</a>
+      <button class="topbar-menu-btn" type="button" aria-label="Open menu" aria-expanded="false">
+        <i class="fas fa-bars"></i>
+      </button>
+      <nav class="nav" id="topbarNav">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="cart.html"><i class="fas fa-shopping-cart"></i> Cart</a>
+        <a class="nav-link active" href="my_orders.html">My Orders</a>
+        <a class="nav-link" href="checkout.html">Checkout</a>
+        <a class="nav-link nav-logout" href="#" id="logoutLink">Logout</a>
+      </nav>
+    </div>
+  </header>
+  <script>
+  (function(){
+    var btn=document.querySelector('.topbar-menu-btn');
+    var nav=document.getElementById('topbarNav');
+    if(btn&&nav){btn.addEventListener('click',function(){var o=nav.classList.toggle('open');btn.setAttribute('aria-expanded',String(o));});}
+  })();
+  </script>
+
+  <main class="auth-wrap">
+    <section class="panel">
+      <h2>My Orders</h2>
+      <p class="sub">Track all your previous orders and their current status.</p>
+
+      <div id="flashMsg" style="display:none" class="flash"></div>
+      <div id="ordersContent"></div>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    Auth.requireAuth('login.html');
+
+    document.getElementById('logoutLink').addEventListener('click', function (e) {
+      e.preventDefault(); Auth.logout(); window.location.href = 'index.html';
+    });
+
+    var flashMsg = document.getElementById('flashMsg');
+    var flash = Auth.getFlash();
+    if (flash) {
+      flashMsg.className = 'flash ' + flash.type;
+      flashMsg.textContent = flash.message;
+      flashMsg.style.display = '';
+      setTimeout(function(){ flashMsg.style.display = 'none'; }, 5000);
+    }
+
+    function getOrders() {
+      try { return JSON.parse(localStorage.getItem('cs_orders') || '[]'); } catch(e) { return []; }
+    }
+
+    var statusLabels = {
+      pending:   { label: 'Pending',   cls: 'badge-pending'   },
+      preparing: { label: 'Preparing', cls: 'badge-preparing' },
+      completed: { label: 'Completed', cls: 'badge-completed' }
+    };
+
+    var paymentLabels = { delivery: 'Cash on Delivery', wallet: 'Wallet Transfer', visa: 'Visa Card' };
+
+    var realOrders = getOrders().slice().reverse();
+    var orders = realOrders.length > 0 ? realOrders : DEMO_ORDERS.slice().reverse();
+
+    var content = document.getElementById('ordersContent');
+
+    if (orders.length === 0) {
+      content.innerHTML = `
+        <div class="orders-empty">
+          <p class="orders-empty-icon">☕</p>
+          <p>You haven't placed any orders yet.</p>
+          <a class="btn btn-primary orders-browse-btn" href="index.html#menu">Browse Menu</a>
+        </div>`;
+    } else {
+      var rows = orders.map(function (order) {
+        var st = statusLabels[order.status] || { label: order.status, cls: 'badge-pending' };
+        var pm = paymentLabels[order.payment_method] || order.payment_method;
+        var couponCell = order.coupon_code
+          ? `<span class="text-success">${Auth.escHtml(order.coupon_code)} (−$${parseFloat(order.discount_amount || 0).toFixed(2)})</span>`
+          : '—';
+        return `
+          <tr>
+            <td><strong>#${order.id}</strong></td>
+            <td class="orders-items-cell">${Auth.escHtml(order.items_summary || '')}</td>
+            <td class="orders-method-cell">${Auth.escHtml(pm)}</td>
+            <td>${couponCell}</td>
+            <td class="right price">$${parseFloat(order.total_amount).toFixed(2)}</td>
+            <td><span class="badge ${st.cls}">${st.label}</span></td>
+            <td>${Auth.escHtml(order.created_at || '')}</td>
+          </tr>`;
+      }).join('');
+
+      content.innerHTML = `
+        <div class="table-wrap">
+          <table class="cart-table">
+            <thead>
+              <tr>
+                <th>Order #</th><th>Items</th><th>Payment</th>
+                <th>Coupon</th><th class="right">Total</th><th>Status</th><th>Date</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    }
+  </script>
+</body>
+</html>

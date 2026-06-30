@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register – Coffee Shop</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="container inner">
+      <a href="index.html" class="logo"><i class="fa-solid fa-mug-hot"></i> Coffee</a>
+      <button class="topbar-menu-btn" type="button" aria-label="Open menu" aria-expanded="false">
+        <i class="fas fa-bars"></i>
+      </button>
+      <nav class="nav" id="topbarNav">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link nav-auth" href="login.html">Login</a>
+        <a class="nav-link nav-auth nav-auth-register active" href="register.html">Register</a>
+      </nav>
+    </div>
+  </header>
+
+  <script>
+  (function(){
+    var btn=document.querySelector('.topbar-menu-btn');
+    var nav=document.getElementById('topbarNav');
+    if(btn&&nav){btn.addEventListener('click',function(){var o=nav.classList.toggle('open');btn.setAttribute('aria-expanded',String(o));});}
+  })();
+  </script>
+
+  <main class="auth-wrap">
+    <section class="auth-card">
+      <h2>Create Account</h2>
+      <p class="sub">Register a new customer account.</p>
+
+      <div id="flashMsg" style="display:none" class="flash"></div>
+
+      <form id="registerForm" novalidate>
+        <div>
+          <label for="name">Full Name</label>
+          <input id="name" type="text" required minlength="2" maxlength="120" autocomplete="name" placeholder="Your full name">
+        </div>
+        <div>
+          <label for="email">Email</label>
+          <input id="email" type="email" required maxlength="190" autocomplete="email" placeholder="name@example.com">
+        </div>
+        <div>
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input id="password" type="password" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters">
+            <button type="button" class="toggle-pw" aria-label="Show/hide password">
+              <i class="fas fa-eye" id="eyeIcon1"></i>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="confirm_password">Confirm Password</label>
+          <div class="password-wrap">
+            <input id="confirm_password" type="password" required autocomplete="new-password" placeholder="Repeat your password">
+            <button type="button" class="toggle-pw2" aria-label="Show/hide password">
+              <i class="fas fa-eye" id="eyeIcon2"></i>
+            </button>
+          </div>
+        </div>
+        <button class="btn btn-primary" type="submit" style="width:100%;margin-top:8px">Create Account</button>
+      </form>
+
+      <p class="auth-switch">Already have an account? <a href="login.html">Login</a></p>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    Auth.requireGuest();
+
+    var flashMsg = document.getElementById('flashMsg');
+    function showFlash(type, msg) {
+      flashMsg.className = 'flash ' + type;
+      flashMsg.textContent = msg;
+      flashMsg.style.display = '';
+    }
+
+    document.querySelector('.toggle-pw').addEventListener('click', function () {
+      var pw = document.getElementById('password');
+      var icon = document.getElementById('eyeIcon1');
+      pw.type = pw.type === 'password' ? 'text' : 'password';
+      icon.className = pw.type === 'text' ? 'fas fa-eye-slash' : 'fas fa-eye';
+    });
+    document.querySelector('.toggle-pw2').addEventListener('click', function () {
+      var pw = document.getElementById('confirm_password');
+      var icon = document.getElementById('eyeIcon2');
+      pw.type = pw.type === 'password' ? 'text' : 'password';
+      icon.className = pw.type === 'text' ? 'fas fa-eye-slash' : 'fas fa-eye';
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name     = document.getElementById('name').value.trim();
+      var email    = document.getElementById('email').value.trim();
+      var password = document.getElementById('password').value;
+      var confirm  = document.getElementById('confirm_password').value;
+
+      if (!name || name.length < 2) { showFlash('error', 'Name must be at least 2 characters.'); return; }
+      var emailCheck = Auth.validateEmail(email);
+      if (!emailCheck.ok) { showFlash('error', emailCheck.reason); return; }
+      if (!password || password.length < 6) { showFlash('error', 'Password must be at least 6 characters.'); return; }
+      if (password !== confirm) { showFlash('error', 'Passwords do not match.'); return; }
+
+      var result = Auth.register(name, email, password);
+      if (result.ok) {
+
+        Auth.login(email, password);
+        Auth.setFlash('success', 'Account created successfully! Welcome to Coffee Shop.');
+        window.location.href = 'index.html';
+      } else {
+        showFlash('error', result.message);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart – Coffee Shop</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="container inner">
+      <a href="index.html" class="logo"><i class="fa-solid fa-mug-hot"></i> Coffee</a>
+      <button class="topbar-menu-btn" type="button" aria-label="Open menu" aria-expanded="false">
+        <i class="fas fa-bars"></i>
+      </button>
+      <nav class="nav" id="topbarNav">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link active" href="cart.html"><i class="fas fa-shopping-cart"></i> Cart</a>
+        <a class="nav-link" href="my_orders.html">My Orders</a>
+        <a class="nav-link" href="checkout.html">Checkout</a>
+        <a class="nav-link nav-logout" href="#" id="logoutLink">Logout</a>
+      </nav>
+    </div>
+  </header>
+  <script>
+  (function(){
+    var btn=document.querySelector('.topbar-menu-btn');
+    var nav=document.getElementById('topbarNav');
+    if(btn&&nav){btn.addEventListener('click',function(){var o=nav.classList.toggle('open');btn.setAttribute('aria-expanded',String(o));});}
+  })();
+  </script>
+
+  <main class="auth-wrap">
+    <section class="panel">
+      <h2>Your Cart</h2>
+      <p class="sub">Review your items before checkout.</p>
+
+      <div id="flashMsg" style="display:none" class="flash"></div>
+
+      <div class="table-wrap">
+        <table class="cart-table">
+          <thead>
+            <tr>
+              <th>Image</th><th>Item</th><th>Qty</th>
+              <th class="right">Price</th><th class="right">Total</th><th class="right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="cartBody">
+            
+          </tbody>
+        </table>
+      </div>
+
+      <div id="couponSection" style="display:none">
+        <div id="couponFormWrap" class="coupon-section">
+          <div class="coupon-form">
+            <input type="text" id="couponInput" placeholder="Enter coupon code (e.g. COFFEE35)"
+                   maxlength="40" autocomplete="off">
+            <button class="btn btn-light" id="applyCouponBtn">Apply Coupon</button>
+          </div>
+        </div>
+        <div id="couponAppliedMsg" class="flash success coupon-applied-msg" style="display:none"></div>
+      </div>
+
+      <div class="actions cart-actions" id="cartActions">
+        <a class="btn btn-light" href="index.html#menu">Continue Shopping</a>
+        <a class="btn btn-primary" href="checkout.html" id="checkoutLink" style="display:none">Checkout</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    Auth.requireAuth('login.html');
+
+    document.getElementById('logoutLink').addEventListener('click', function (e) {
+      e.preventDefault();
+      Auth.logout();
+      window.location.href = 'index.html';
+    });
+
+    var flashMsg = document.getElementById('flashMsg');
+    function showFlash(type, msg) {
+      flashMsg.className = 'flash ' + type;
+      flashMsg.textContent = msg;
+      flashMsg.style.display = '';
+      clearTimeout(flashMsg._t);
+      flashMsg._t = setTimeout(function () { flashMsg.style.display = 'none'; }, 3500);
+    }
+
+    function getCoupon() {
+      try { return JSON.parse(localStorage.getItem('cs_coupon') || 'null'); } catch(e) { return null; }
+    }
+    function setCoupon(c) {
+      if (c) localStorage.setItem('cs_coupon', JSON.stringify(c));
+      else localStorage.removeItem('cs_coupon');
+    }
+
+    function renderCart() {
+      var cart    = Auth.getCart();
+      var coupon  = getCoupon();
+      var tbody   = document.getElementById('cartBody');
+      var checkoutLink = document.getElementById('checkoutLink');
+      var couponSection = document.getElementById('couponSection');
+
+      var subtotal = 0;
+      cart.forEach(function (i) { subtotal += i.qty * i.price; });
+
+      var discountAmount = coupon ? subtotal * (coupon.discount_pct / 100) : 0;
+      var afterDiscount  = subtotal - discountAmount;
+      var tax            = afterDiscount * 0.14;
+      var total          = afterDiscount + tax;
+
+      var rows = '';
+      if (cart.length === 0) {
+        rows = `<tr><td colspan="6" class="cart-empty-cell">Your cart is empty. <a href="index.html#menu">Browse the menu</a></td></tr>`;
+      } else {
+        cart.forEach(function (item) {
+          rows += `
+            <tr>
+              <td><img class="cart-thumb" src="${Auth.escHtml(item.image || '')}" alt="${Auth.escHtml(item.name)}" onerror="this.src='images/hot-beverages.png'"></td>
+              <td>${Auth.escHtml(item.name)}</td>
+              <td>
+                <div class="cart-qty-form">
+                  <input type="number" class="qty-input" min="0" max="99" value="${item.qty}"
+                         data-pid="${item.product_id}" style="width:60px">
+                  <button class="btn btn-light update-qty-btn" data-pid="${item.product_id}">Update</button>
+                </div>
+              </td>
+              <td class="right price">$${item.price.toFixed(2)}</td>
+              <td class="right price">$${(item.qty * item.price).toFixed(2)}</td>
+              <td class="right">
+                <button class="btn btn-light remove-btn" data-pid="${item.product_id}">Remove</button>
+              </td>
+            </tr>`;
+        });
+
+        rows += `<tr><td colspan="4"><strong>Subtotal</strong></td><td class="right price">$${subtotal.toFixed(2)}</td><td></td></tr>`;
+
+        if (coupon) {
+          rows += `<tr>
+            <td colspan="4" class="text-success"><strong>Discount (${coupon.discount_pct}% — ${Auth.escHtml(coupon.code)})</strong></td>
+            <td class="right text-success">−$${discountAmount.toFixed(2)}</td>
+            <td class="right"><button class="btn btn-light" id="removeCouponBtn">Remove</button></td>
+          </tr>`;
+        }
+
+        rows += `<tr><td colspan="4"><strong>Tax (14%)</strong></td><td class="right price">$${tax.toFixed(2)}</td><td></td></tr>`;
+        rows += `<tr><td colspan="4"><strong>Total</strong></td><td class="right price">$${total.toFixed(2)}</td><td></td></tr>`;
+      }
+
+      tbody.innerHTML = rows;
+      checkoutLink.style.display = cart.length > 0 ? '' : 'none';
+      couponSection.style.display = cart.length > 0 ? '' : 'none';
+
+      var couponFormWrap  = document.getElementById('couponFormWrap');
+      var couponApplied   = document.getElementById('couponAppliedMsg');
+      if (coupon) {
+        couponFormWrap.style.display = 'none';
+        couponApplied.style.display = '';
+        couponApplied.innerHTML = '✅ Coupon <strong>' + Auth.escHtml(coupon.code) + '</strong> applied — ' + coupon.discount_pct + '% off your order!';
+      } else {
+        couponFormWrap.style.display = '';
+        couponApplied.style.display = 'none';
+      }
+
+      tbody.querySelectorAll('.update-qty-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var pid   = parseInt(btn.dataset.pid, 10);
+          var input = tbody.querySelector('.qty-input[data-pid="' + pid + '"]');
+          var newQty = Math.max(0, Math.min(99, parseInt(input.value, 10) || 0));
+          var cart = Auth.getCart();
+          if (newQty <= 0) {
+            Auth.setCart(cart.filter(function (i) { return i.product_id !== pid; }));
+            showFlash('success', 'Item removed from cart.');
+          } else {
+            var idx = cart.findIndex(function (i) { return i.product_id === pid; });
+            if (idx >= 0) { cart[idx].qty = newQty; Auth.setCart(cart); }
+            showFlash('success', 'Cart updated.');
+          }
+          renderCart();
+        });
+      });
+
+      tbody.querySelectorAll('.remove-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var pid  = parseInt(btn.dataset.pid, 10);
+          var cart = Auth.getCart().filter(function (i) { return i.product_id !== pid; });
+          Auth.setCart(cart);
+          showFlash('success', 'Item removed from cart.');
+          renderCart();
+        });
+      });
+
+      var removeCouponBtn = document.getElementById('removeCouponBtn');
+      if (removeCouponBtn) {
+        removeCouponBtn.addEventListener('click', function () {
+          setCoupon(null);
+          showFlash('success', 'Coupon removed.');
+          renderCart();
+        });
+      }
+    }
+
+    document.getElementById('applyCouponBtn').addEventListener('click', function () {
+      var code = document.getElementById('couponInput').value.trim().toUpperCase();
+      if (!code) { showFlash('error', 'Please enter a coupon code.'); return; }
+      var coupon = COUPONS[code];
+      if (!coupon) { showFlash('error', 'Invalid coupon code.'); return; }
+      setCoupon({ code: code, discount_pct: coupon.discount_pct });
+      showFlash('success', 'Coupon applied! You get ' + coupon.discount_pct + '% off.');
+      renderCart();
+    });
+
+    var flash = Auth.getFlash();
+    if (flash) showFlash(flash.type, flash.message);
+    renderCart();
+  </script>
+</body>
+</html>
